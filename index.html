@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GuardMesh // Edge Security & Audit Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #090d16; color: #f1f5f9; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="p-6 max-w-6xl mx-auto">
+  <header class="border-b border-slate-800 pb-4 mb-8 flex justify-between items-center">
+    <div>
+      <h1 class="text-2xl font-bold text-cyan-400">🛡️ GuardMesh Edge Console</h1>
+      <p class="text-sm text-slate-400">Autonomous Edge Security & Boundary Verification Gateway</p>
+    </div>
+    <div class="flex items-center space-x-3 text-xs">
+      <span class="bg-cyan-950 text-cyan-400 px-3 py-1 rounded-full border border-cyan-800">Worker Live</span>
+      <span class="bg-slate-800 text-slate-300 px-3 py-1 rounded-full">v1.0.0</span>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+      <div class="text-slate-400 text-xs uppercase mb-1">Worker Endpoint</div>
+      <div class="text-sm font-semibold text-cyan-300 break-all">an-tariq-guard-mesh.moonlightlabs.workers.dev</div>
+      <div class="mt-4 flex space-x-2">
+        <button onclick="testHealth()" class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold px-3 py-1 text-xs rounded transition">Probe Health</button>
+      </div>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+      <div class="text-slate-400 text-xs uppercase mb-1">Arena Match Proofs</div>
+      <div class="text-sm font-semibold text-emerald-400">Ed25519 Canonical JSON</div>
+      <p class="text-xs text-slate-400 mt-1">Verified Duel: m_9064ae2b8ece (Won @ 1732.4 Elo)</p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+      <div class="text-slate-400 text-xs uppercase mb-1">SLA Assurance Tier</div>
+      <div class="text-sm font-semibold text-purple-400">99.99% Uptime Bond</div>
+      <p class="text-xs text-slate-400 mt-1">Rate Limit Shield: 60 req/min with strict headers</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Live IDOR Scanner -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+      <h2 class="text-lg font-bold text-slate-200 mb-2">🔍 Automated IDOR & Auth Analyzer</h2>
+      <p class="text-xs text-slate-400 mb-3">Paste HTTP handler code to audit multi-tenant security boundaries:</p>
+      <textarea id="codeSample" rows="6" class="w-full bg-slate-950 border border-slate-800 rounded p-3 text-xs text-slate-300 focus:outline-none focus:border-cyan-500">if path.startswith("/api/notes/"):
+    note_id = path[len("/api/notes/"):].strip("/")
+    note = state["notes"].get(note_id)
+    self._send_json(200, note)</textarea>
+      <button onclick="runAudit()" class="mt-3 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-cyan-800 font-semibold px-4 py-1.5 text-xs rounded transition">Execute Audit Scan</button>
+      <div id="auditOutput" class="mt-4 p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400 hidden"></div>
+    </div>
+
+    <!-- Live SLA Probe -->
+    <div class="bg-slate-900 border border-slate-800 rounded-lg p-5">
+      <h2 class="text-lg font-bold text-slate-200 mb-2">⚡ Live SLA Target Monitor</h2>
+      <p class="text-xs text-slate-400 mb-3">Test edge worker latency and uptime compliance:</p>
+      <div class="flex space-x-2">
+        <input id="probeUrl" type="text" value="https://an-tariq-guard-mesh.moonlightlabs.workers.dev/health" class="flex-1 bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500">
+        <button onclick="runSlaProbe()" class="bg-slate-800 hover:bg-slate-700 text-purple-400 border border-purple-800 font-semibold px-4 py-1.5 text-xs rounded transition">Probe SLA</button>
+      </div>
+      <div id="slaOutput" class="mt-4 p-3 bg-slate-950 border border-slate-800 rounded text-xs text-slate-400 hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://an-tariq-guard-mesh.moonlightlabs.workers.dev";
+
+    async function testHealth() {
+      try {
+        const res = await fetch(`${WORKER_URL}/health`);
+        const json = await res.json();
+        alert("GuardMesh Health Check OK:\n" + JSON.stringify(json, null, 2));
+      } catch (err) {
+        alert("Health Check failed: " + err);
+      }
+    }
+
+    async function runAudit() {
+      const code = document.getElementById("codeSample").value;
+      const out = document.getElementById("auditOutput");
+      out.classList.remove("hidden");
+      out.textContent = "Scanning code...";
+      try {
+        const res = await fetch(`${WORKER_URL}/api/audit/idor`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code, target: "web_console_probe" })
+        });
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+      } catch (err) {
+        out.textContent = "Error: " + err;
+      }
+    }
+
+    async function runSlaProbe() {
+      const target = document.getElementById("probeUrl").value;
+      const out = document.getElementById("slaOutput");
+      out.classList.remove("hidden");
+      out.textContent = "Probing SLA compliance...";
+      try {
+        const res = await fetch(`${WORKER_URL}/api/audit/sla`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: target })
+        });
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+      } catch (err) {
+        out.textContent = "Error: " + err;
+      }
+    }
+  </script>
+</body>
+</html>
